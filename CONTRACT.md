@@ -294,7 +294,7 @@ type Receipt = { operationId: Id; status: 'accepted' | 'rejected' | 'pending'
   commitment: 'committed' | 'not-committed' | 'unknown'
   resultId?: Id; revision?: number; reason?: string
   nextAction?: 'none' | 'poll' | 'reconcile' | 'review' | 'rework' | 'hand-off' | 'retry-later'
-  handle?: string }                                 // anonymous requests only; shown once
+  handle?: string }                                 // anonymous requests only; secret, stored as a digest
 
 type Query = { scope?: Scope; cursor?: string; limit?: number }   // limit 1 to 100, default 25
 type Page<T> = { items: T[]; cursor?: string; scope: Scope; revision: string; observedAt: Instant
@@ -422,6 +422,8 @@ type Summary = { scope: Scope; from: Instant; to: Instant; observedThrough: Inst
 type Health = { ready: boolean; features: { name: string; available: boolean; reason?: ErrorCode }[]
   pending: number; uncertain: number; oldestOutboxSeconds: number | null; oldestWorkSeconds: number | null }
 ```
+
+An anonymous caller may call `getJob`, `getCandidate`, `cancelJob`, `submitFeedback` and `withdrawFeedback` only for its own request, by presenting its `handle`; `decide` receives these as `localisation.public`. Repeating a request with the same `operationKey` and `abuseScope` returns the same `handle`.
 
 If `segments` are omitted from a request, Localisation reads them with `readSource`. Supplied segments must match `sourceDigest`; a client claim is never authority.
 
@@ -575,7 +577,7 @@ Owner without a push port: review as above, then `exportResources({ model: 'cand
 
 ## Permissions
 
-Register `LOCALISATION_PERMISSIONS` (`{ name, risk }[]`) with your access provider and grant them in your own roles. Localisation defines no roles. Each is `localisation.` plus the suffix.
+Register `LOCALISATION_PERMISSIONS` (`{ name, risk }[]`) with your access provider and grant them in your own roles. Localisation defines no roles. Each is `localisation.` plus the suffix. `decide` is also asked for `localisation.public` (low): a source-authorised public read or request by someone who holds no role.
 
 | Suffix | Risk | Allows |
 |---|---|---|
