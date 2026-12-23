@@ -92,7 +92,7 @@ type LocalisationOptions = {                    // types are under Host passes
   installationId: Id; pool: Pool; resolveCaller: ResolveCaller; decide: Decide
   settings: Settings; sources: Record<string, SourceOwnerPort>; protect: Protector
   clock?: { now(): string }; engines?: Engine[]; reviewers?: Reviewers; constraints?: Constraints
-  safety?: Safety; procedures?: Procedures; evidence?: Evidence; cache?: Cache
+  safety?: Safety; referrals?: Referrals; procedures?: Procedures; evidence?: Evidence; cache?: Cache
   diagnostics?: (entry: Diagnostic) => void; publish?: (event: LocalisationEvent) => Promise<void>
 }
 function createLocalisation(options: LocalisationOptions): Promise<LocalisationService>
@@ -158,10 +158,11 @@ Settings are validated together and carry a revision. When they cannot be read, 
 | `protect` | Yes | Encrypts and decrypts protected text | Affected work `dependency-unavailable` |
 | `clock` | No (system clock) | `{ now(): string }`, ISO 8601 UTC, from a source the host's UTC assurance covers | A supplied port that fails: `time-unavailable`, with no fallback |
 | `engines` | For `local` or `remote` mode | Machine translation | The mode is `unsupported-mode`; manual work continues |
-| `reviewers` | For qualified review | Verifies reviewer qualification (Verification or the source authority) | `qualification-required` |
+| `reviewers` | For qualified review | Qualified findings and their status (Verification or the source authority) | `qualification-required`; the review stays held |
 | `constraints` | Where policy, rights, holds or transfer facts apply | Privacy and Legal Compliance | Affected action refused; disposal held |
-| `safety` | Where source or policy requires it | Content Security assessment or Moderation decision | Affected work held |
-| `procedures` | Where a procedure is mandatory | Workflow completion | `procedure-required`; the action stays pending |
+| `safety` | Where source or policy requires it | Current Content Security eligibility of the exact material | Affected work held |
+| `referrals` | Where harmful content must be referred | Refers it to Moderation | The referral stays pending and is retried; a required hold stays |
+| `procedures` | Where a procedure is mandatory | Opens and qualifies an approval case (Workflow) | `procedure-required`; the action stays pending |
 | `evidence` | Where `evidence-policy` names an action | Independent evidence acknowledgement (Audit) | `evidence-unavailable`; the action does not complete |
 | `diagnostics` | No | Receives diagnostic signals | Nothing else changes |
 | `cache` | No | Derived on-demand cache | Cache bypassed; authority and storage unaffected |
@@ -262,18 +263,50 @@ type EngineResult =
   | { status: 'pending' | 'unknown'; providerReference?: string }
 type Measured = { unit: string; quantity: string }
 
-type EvidenceRef = { reference: string; validUntil: Instant }
-type Reviewers = (i: { caller: Caller; sourceLocale: Locale; targetLocale: Locale; subject: string; qualificationRefs: string[] }) =>
-  Promise<{ outcome: 'qualified' | 'unqualified' | 'unknown'; evidence?: EvidenceRef }>
+type EvidenceRef = { reference: string; revision?: string; validUntil: Instant }
+
+// Verification, or the source authority
+type Reviewers = (i: { caller: Caller; reviewerId: Id; purpose: Purpose
+  claim: { sourceLocale: Locale; targetLocale: Locale; domain: string }
+  attestationRefs: string[]; finding?: EvidenceRef }) =>
+  Promise<{ outcome: 'qualified' | 'not-qualified' | 'indeterminate' | 'pending' | 'unavailable'
+    finding?: EvidenceRef; assurance?: string; caveats?: string[] }>
+
 type Constraints = (i: { caller: Caller; source?: SourceRef; action: string; purpose: Purpose; destination?: string; at: Instant }) =>
   Promise<{ outcome: 'permitted' | 'restricted' | 'unknown'; holds?: string[]; maximumRetentionDays?: number; reason?: string }>
-type Safety = (i: { caller: Caller; source: SourceRef; segments: Segment[] | TargetSegment[] }) =>
-  Promise<{ outcome: 'allow' | 'deny' | 'hold' | 'unknown'; evidence?: EvidenceRef }>
-type Procedures = (i: { procedure: string; candidateId: Id; candidateDigest: string; procedureRef?: string }) =>
-  Promise<{ outcome: 'completed' | 'pending' | 'refused' | 'unknown'; procedureRef?: string }>
+
+// Content Security
+type Material = { owner: string; resourceId: string; revision: string; digest: string }
+type Safety = (i: { caller: Caller; material: Material; segments: Segment[] | TargetSegment[]; locale: Locale | 'und'
+  stage: 'admission' | 'exposure'; audienceRef: string; purpose: Purpose }) =>
+  Promise<{ decision: 'satisfied' | 'not-required' | 'indicator' | 'incomplete' | 'unavailable'; evidence?: EvidenceRef }>
+
+// Moderation
+type Referrals = (i: { referralId: Id; material: Material; scope: Scope; locale: Locale
+  category: 'harmful'; reason: string; detection?: EvidenceRef }) =>
+  Promise<{ status: 'accepted' | 'pending' | 'refused' | 'unavailable'; receiptRef?: string }>
+
+// Workflow
+type ProcedureSubject = { candidateId: Id; revision: number; digest: string; profile: 'sha256-v1'; operation: 'approve' | 'handoff' }
+interface Procedures {
+  open(i: { requestId: Id; procedure: string; subject: ProcedureSubject; scope: Scope
+    requesterId: Id; participantIds: Id[]; validUntil?: Instant; correlationId?: string }):
+    Promise<{ status: 'pending' | 'refused' | 'unavailable'; procedureRef?: string }>
+  outcome(i: { procedureRef: string; subject: ProcedureSubject }):
+    Promise<{ qualification: 'valid' | 'invalid' | 'pending' | 'unavailable'
+      disposition?: 'approved' | 'rejected' | 'expired' | 'withdrawn' | 'cancelled' | 'contested'; evidence?: EvidenceRef }>
+  observe(i: { procedureRef: string; observation: 'executed' | 'abandoned' | 'changed'; subject: ProcedureSubject }): Promise<void>
+}
 type Evidence = (record: EvidenceRecord) => Promise<{ status: 'accepted'; evidenceId: string } | { status: 'pending' | 'rejected' | 'unavailable' }>
 type Cache = { get(key: string): Promise<Uint8Array | null>; set(key: string, value: Uint8Array, ttlSeconds: number): Promise<void>; delete(keys: string[]): Promise<void> }
 ```
+
+### Qualification, safety, moderation and procedures
+
+- **Qualification.** A high-tier approval needs a `qualified` finding for the reviewer, language pair and domain. The finding is checked again before the candidate is disclosed or handed off; one that is expired, revoked or no longer `qualified` makes the candidate `stale`.
+- **Safety.** A translation is new material and needs its own assessment: the source's result never covers it. Source material has `owner` and `resourceId` from its `SourceRef`; a candidate has `owner: 'localisation'`, its `candidateId` and `candidateDigest`. `satisfied` and `not-required` proceed; `indicator` refuses (`policy-prohibited`); `incomplete` and `unavailable` hold the work (`dependency-unavailable`). Eligibility is asked again at each disclosure and handoff, and before text goes to an engine where policy requires it.
+- **Moderation.** `harmful` feedback, and a safety indicator where policy requires it, are referred once per candidate. Where policy requires a hold, the candidate is `restricted` until an action arrives. Moderation never calls Localisation: the host's adapter collects its action intents, applies each with `applySourceAction` and returns the receipt. Moderation of the original content reaches Localisation through the source owner's authority.
+- **Procedures.** Localisation vouches for the candidate it submits and names the translator and reviewer as participants. The action proceeds only when `qualification` is `valid` and `disposition` is `approved` for the exact subject, checked at the time of commitment and used once. A procedure never replaces qualified review, and risk alone never requires one.
 
 ### Events and scheduled work
 
@@ -471,6 +504,9 @@ These have no public HTTP route. The caller is an authenticated service; each ca
 | `runDueWork` | `{ workerId, limit }` |
 | `readOutbox`, `acknowledgeOutbox` | `{ cursor?, limit }`, `{ eventIds }` |
 | `applyQualifiedRestriction` | `Restriction & { eventId, evidenceRef }` |
+| `applySourceAction` | `{ eventId, actionId, candidateId, expectedRevision, effect: 'restrict' \| 'restore', decisionRef, expiresAt? }` |
+
+`applySourceAction` acts only on Localisation's own candidates. `restore` lifts only that action's restriction, after revalidation; its expiry never releases another hold.
 
 Remote providers report through Integrations' callback intake, never an unverified public callback. A source-change event speeds invalidation; it never replaces asking the owner.
 
@@ -682,6 +718,8 @@ Diagnostics go to the optional `diagnostics` port as `{ code, severity, componen
 - Setting keys are kebab-case (`localisation.default-locale`).
 - XLIFF imports keep codes and locale pairs; external entities, unresolved references and unsupported constructs are rejected, not dropped. Imported approvals are not current without evidence.
 - CSV export prefixes any cell that begins with `=`, `+`, `-`, `@`, a tab or a carriage return with an apostrophe.
+- A safety or moderation result never publishes anything, and a translation never removes a restriction on the original.
+- Do not compose `referrals` where Moderation itself uses Localisation to translate its case communications, or where a chosen provider leads back to Localisation's moderation gate. The same applies to `reviewers` if Verification uses Localisation and waits on it.
 - Selecting optional providers must not create a dependency cycle: compose Configuration without an Observability intake that depends back on Localisation, and Clock and Identity without reverse Configuration bindings.
 
 ## Versioning and acceptance
@@ -710,7 +748,9 @@ These are unresolved with other artefacts. The affected mode is unavailable unti
 | Publisher | No revision-bound locale currentness, candidate acceptance or receipt operations; use export and `observeOwnerReceipt` once Publisher can supply a `SourceOwnerPort` |
 | Integrations | Its published contract covers a Booking facet whose input cannot carry segments; remote engines wait for a compatible provider operation |
 | Privacy, Legal Compliance | Published facets are not shaped for Localisation; the host adapts them to `constraints` |
-| Verification, Content Security, Moderation, Workflow | No published contract; `reviewers`, `safety` and `procedures` are Localisation's receiving shapes |
+| Verification, Content Security, Moderation, Workflow | No published contract. `reviewers`, `safety`, `referrals`, `procedures` and `applySourceAction` follow their conceptual designs and are reconciled when each publishes one |
+| Moderation source registration | Localisation must be registered as a source owner of its candidates before `referrals` is used |
+| Workflow requirement evidence | The host binds the designated policy authority to Workflow's requirement-evidence port; Localisation supplies only the subject |
 | Audit | The producer source and evidence definitions must be registered before `evidence` is used |
 | Source owners | Consumers that declare translation requests or handoffs have not yet published bindings to these operations |
 | Configuration | Its settings have no organisation scope; organisation policy is applied at group scope |

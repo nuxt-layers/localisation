@@ -134,7 +134,8 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "assessment-request"
+        "assessment-request",
+        "eligibility"
       ],
       "purpose": "Policy-mandated safety assessment."
     },
@@ -144,7 +145,9 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
-        "moderation-decision"
+        "case-intake",
+        "moderation-decision",
+        "enforcement-reconciliation"
       ],
       "purpose": "Policy-mandated moderation."
     },
@@ -154,6 +157,7 @@
       "contractStatus": "unpublished",
       "optional": true,
       "interfaces": [
+        "approval-case",
         "approval-outcome"
       ],
       "purpose": "Mandated procedures."
@@ -282,7 +286,12 @@
     {
       "port": "safety",
       "optional": true,
-      "purpose": "Safety and moderation outcomes."
+      "purpose": "Content safety eligibility."
+    },
+    {
+      "port": "referrals",
+      "optional": true,
+      "purpose": "Referral of harmful content to Moderation."
     },
     {
       "port": "procedures",
