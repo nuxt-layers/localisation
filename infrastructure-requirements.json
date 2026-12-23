@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "artefact": "localisation",
+  "requirements": [
+    {
+      "id": "owned-database",
+      "kind": "database",
+      "port": "pool",
+      "contract": "CONTRACT.md",
+      "compatibility": "pg-compatible pool; PostgreSQL 18; owner-scoped schema `localisation` with separate migration and runtime roles; durable logged tables; restorable backups",
+      "optional": false,
+      "failureBehavior": "Refuse composition or affected operations; never use memory, files or a cache instead."
+    },
+    {
+      "id": "trusted-time",
+      "kind": "trusted-time",
+      "port": "clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "UTC instants from a synchronised host source covered by the installation's time assurance",
+      "optional": false,
+      "failureBehavior": "Refuse timed changes, approval and expiry-sensitive disclosure; never extend access."
+    },
+    {
+      "id": "protected-data-keys",
+      "kind": "secret",
+      "port": "protect",
+      "contract": "CONTRACT.md",
+      "compatibility": "Encryption and decryption with host-held keys bound to installation, tenant and record; rotation that keeps retained data readable",
+      "optional": false,
+      "failureBehavior": "Refuse work that stores or reads protected text."
+    },
+    {
+      "id": "caller-and-access",
+      "kind": "identity",
+      "port": "resolveCaller",
+      "contract": "CONTRACT.md",
+      "compatibility": "Server-side caller resolution and current scoped access decisions, including for workers",
+      "optional": false,
+      "failureBehavior": "Refuse protected operations."
+    },
+    {
+      "id": "effective-settings",
+      "kind": "configuration",
+      "port": "settings",
+      "contract": "CONTRACT.md",
+      "compatibility": "Revisioned effective settings and governed change",
+      "optional": false,
+      "failureBehavior": "Refuse affected work and changes; no stale value authorises dispatch or disclosure."
+    },
+    {
+      "id": "source-owner-authority",
+      "kind": "source-authority",
+      "port": "sources",
+      "contract": "CONTRACT.md",
+      "compatibility": "A SourceOwnerPort, or equivalent authenticated owner input, for each registered namespace with current revision, digest and permission",
+      "optional": false,
+      "failureBehavior": "Refuse operations on that owner's sources."
+    },
+    {
+      "id": "task-execution",
+      "kind": "task-execution",
+      "port": "tasks",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host scheduler that runs the declared tasks without overlapping a claim and resumes after restart",
+      "optional": false,
+      "failureBehavior": "Work stays durably pending and health reports the backlog."
+    },
+    {
+      "id": "https-ingress",
+      "kind": "https-ingress",
+      "port": "baseUrl",
+      "contract": "CONTRACT.md",
+      "compatibility": "HTTPS origin for the HTTP handler and optional screens",
+      "optional": true,
+      "failureBehavior": "Refuse state changes from other origins.",
+      "absenceBehavior": "Only server calls are available."
+    },
+    {
+      "id": "event-transport",
+      "kind": "message-transport",
+      "port": "publish",
+      "contract": "CONTRACT.md",
+      "compatibility": "At-least-once delivery of committed outbox events",
+      "optional": true,
+      "failureBehavior": "Events stay pending and are retried.",
+      "absenceBehavior": "Events stay in the outbox; queries and workers continue."
+    },
+    {
+      "id": "derived-cache",
+      "kind": "cache",
+      "port": "cache",
+      "contract": "CONTRACT.md",
+      "compatibility": "Tenant-isolated, expiring derived cache holding encrypted content only where policy permits",
+      "optional": true,
+      "failureBehavior": "Bypass the cache; authority and durable storage are unaffected.",
+      "absenceBehavior": "Every read uses the authorised uncached path."
+    },
+    {
+      "id": "local-translation-engine",
+      "kind": "translation-engine",
+      "port": "engines",
+      "contract": "CONTRACT.md",
+      "compatibility": "An approved local engine with verified model and training-data rights",
+      "optional": true,
+      "failureBehavior": "The attempt fails or stays unknown; no other provider is tried.",
+      "absenceBehavior": "Local mode is unsupported; manual work continues."
+    },
+    {
+      "id": "remote-translation-provider",
+      "kind": "translation-provider",
+      "port": "engines",
+      "contract": "CONTRACT.md",
+      "compatibility": "An approved provider bound through Integrations, with permitted location, purpose and classification",
+      "optional": true,
+      "failureBehavior": "The attempt fails or is reconciled; no silent redispatch.",
+      "absenceBehavior": "Remote mode is unsupported; manual work continues."
+    },
+    {
+      "id": "independent-evidence",
+      "kind": "evidence-custody",
+      "port": "evidence",
+      "contract": "CONTRACT.md",
+      "compatibility": "Independent acknowledgement of evidence custody for actions named by evidence policy",
+      "optional": true,
+      "failureBehavior": "Hold the named action.",
+      "absenceBehavior": "Actions that policy names are refused; all other evidence stays captured locally."
+    }
+  ]
+}

@@ -1,0 +1,317 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/localisation",
+  "version": "0.0.0",
+  "classification": "platform",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Localisation",
+      "contractVersion": "1",
+      "interfaces": [
+        "translation-request",
+        "translation-review",
+        "terminology",
+        "translation-memory",
+        "translation-handoff",
+        "localisation-http",
+        "localisation-feedback",
+        "localisation-coverage",
+        "localisation-portability",
+        "localisation-events",
+        "localisation-reporting",
+        "localisation-lifecycle",
+        "localisation-errors",
+        "localisation-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "IamIntegration",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "caller-resolution",
+        "access-decision-port"
+      ],
+      "purpose": "Trusted caller, standing and current scoped authority."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "^2",
+      "optional": false,
+      "interfaces": [
+        "effective-settings",
+        "setting-change"
+      ],
+      "purpose": "Effective translation settings and governed change."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "current-time"
+      ],
+      "purpose": "UTC instants for durable and timed work."
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid"
+      ],
+      "purpose": "Record identifiers."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "content-digests"
+      ],
+      "purpose": "Source and candidate integrity."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "^1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "Safe error projection."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "provider-operation"
+      ],
+      "purpose": "Remote machine translation."
+    },
+    {
+      "capability": "Verification",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "verification-status",
+        "qualified-finding"
+      ],
+      "purpose": "Qualified review."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Disclosure, transfer and retention constraints."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "Legal and jurisdiction constraints."
+    },
+    {
+      "capability": "ContentSecurity",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "assessment-request"
+      ],
+      "purpose": "Policy-mandated safety assessment."
+    },
+    {
+      "capability": "Moderation",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "moderation-decision"
+      ],
+      "purpose": "Policy-mandated moderation."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "approval-outcome"
+      ],
+      "purpose": "Mandated procedures."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Policy-required independent evidence."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Selected event transport."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "Selected task triggering."
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "^1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Selected derived cache."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "^1",
+      "optional": true,
+      "purpose": "Theme of the optional screens."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Components of the optional screens."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./client",
+    "./http",
+    "./migrate",
+    "./errors",
+    "./settings",
+    "./testing",
+    "./nuxt",
+    "./tailwind.css",
+    "./i18n/en-GB.json",
+    "./capability"
+  ],
+  "ports": [
+    {
+      "port": "pool",
+      "optional": false,
+      "purpose": "Owned durable store."
+    },
+    {
+      "port": "resolveCaller",
+      "optional": false,
+      "purpose": "Trusted caller."
+    },
+    {
+      "port": "decide",
+      "optional": false,
+      "purpose": "Access decision."
+    },
+    {
+      "port": "settings",
+      "optional": false,
+      "purpose": "Effective settings and change."
+    },
+    {
+      "port": "sources",
+      "optional": false,
+      "purpose": "Source-owner authority by namespace."
+    },
+    {
+      "port": "protect",
+      "optional": false,
+      "purpose": "Encryption of protected text."
+    },
+    {
+      "port": "clock",
+      "optional": true,
+      "purpose": "Current time; system clock by default."
+    },
+    {
+      "port": "engines",
+      "optional": true,
+      "purpose": "Machine translation."
+    },
+    {
+      "port": "reviewers",
+      "optional": true,
+      "purpose": "Reviewer qualification."
+    },
+    {
+      "port": "constraints",
+      "optional": true,
+      "purpose": "Privacy and legal constraints."
+    },
+    {
+      "port": "safety",
+      "optional": true,
+      "purpose": "Safety and moderation outcomes."
+    },
+    {
+      "port": "procedures",
+      "optional": true,
+      "purpose": "Mandated procedures."
+    },
+    {
+      "port": "evidence",
+      "optional": true,
+      "purpose": "Independent evidence acknowledgement."
+    },
+    {
+      "port": "diagnostics",
+      "optional": true,
+      "purpose": "Diagnostic sink."
+    },
+    {
+      "port": "cache",
+      "optional": true,
+      "purpose": "Derived cache."
+    },
+    {
+      "port": "publish",
+      "optional": true,
+      "purpose": "Event delivery."
+    }
+  ],
+  "integration": {
+    "consumers": "consume CONTRACT.md only; source owners implement SourceOwnerPort and alone adopt and publish translations",
+    "composition": "host calls createLocalisation once; optional presentation extends @nuxt-layers/localisation/nuxt"
+  }
+}
