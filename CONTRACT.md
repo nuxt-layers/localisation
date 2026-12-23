@@ -82,6 +82,34 @@ function migrateLocalisation(input: { pool: Pool; runtimeRole: string }): Promis
 
 The operator creates the `localisation` schema, owned by the migration role. Migration is transactional, records a digest of each migration and refuses a changed or unrecorded one. The runtime role must not own the schema or its tables, or hold superuser, `CREATEROLE`, `CREATEDB`, `REPLICATION` or `BYPASSRLS`.
 
+### Signatures
+
+```ts
+type Diagnostic = { code: `localisation.${string}`; severity: 'info' | 'warning' | 'error' | 'critical'; component: string
+  correlationId?: string; resource?: string; count?: number; durationMs?: number; outcome?: string }
+
+type LocalisationOptions = {                    // types are under Host passes
+  installationId: Id; pool: Pool; resolveCaller: ResolveCaller; decide: Decide
+  settings: Settings; sources: Record<string, SourceOwnerPort>; protect: Protector
+  clock?: { now(): string }; engines?: Engine[]; reviewers?: Reviewers; constraints?: Constraints
+  safety?: Safety; procedures?: Procedures; evidence?: Evidence; cache?: Cache
+  diagnostics?: (entry: Diagnostic) => void; publish?: (event: LocalisationEvent) => Promise<void>
+}
+function createLocalisation(options: LocalisationOptions): Promise<LocalisationService>
+// LocalisationService: every operation, every service-only operation, tasks, relay, health, close
+
+function localisationSettingsFromConfiguration(provider: { getConfiguration: Function; getConfigurationChanges: Function }): Settings
+// pass Configuration's published server functions of those names
+
+function createLocalisationHttpHandler(i: { localisation: LocalisationService; baseUrl: string }): (request: Request) => Promise<Response>
+// resolveCaller receives this Request as its event
+
+function createLocalisationClient(i: { baseUrl: string; fetch?: typeof fetch }): LocalisationClient
+
+const localisationErrorCatalogue: Catalogue    // Error Normalisation catalogue, schema 1
+const localisationSettingDeclarations: readonly ConfigurationSettingDeclaration[]   // Configuration's type
+```
+
 ## Settings
 
 There are no environment variables. Behaviour is set by effective settings read through the `settings` port, scoped by the platform, tenant and group. A host registers `localisationSettingDeclarations` in Configuration's catalogue. A narrower scope may only restrict a wider one. A personal language preference never changes processing policy.
@@ -281,6 +309,8 @@ Events never carry text, credentials or a reviewer's private details.
 Server code calls the service; browsers call the client, which mirrors it over HTTP. Both take the same inputs, enforce the same rules and return the same values.
 
 ```ts
+type Permission = `localisation.${string}`     // the suffixes under Permissions
+// ErrorCode is a suffix under Errors. Operation, Inputs and Outputs are the names, inputs and outputs under Operations.
 type Call = { caller: Caller; correlationId?: string; signal?: AbortSignal }
 type Result<T> = { ok: true; value: T } | { ok: false; error: LocalisationError }
 type LocalisationError = { schemaVersion: 1; code: `localisation.${ErrorCode}`; category: string
@@ -300,8 +330,8 @@ type Query = { scope?: Scope; cursor?: string; limit?: number }   // limit 1 to 
 type Page<T> = { items: T[]; cursor?: string; scope: Scope; revision: string; observedAt: Instant
   completeness: 'complete' | 'partial' | 'unknown' }
 
-const localisation: { [name in Operation]: (call: Call, input: Inputs[name]) => Promise<Result<Outputs[name]>> }
-const client = createLocalisationClient({ baseUrl, fetch })   // same names, without `call`
+type LocalisationOperations = { [name in Operation]: (call: Call, input: Inputs[name]) => Promise<Result<Outputs[name]>> }
+type LocalisationClient = { [name in Operation]: (input: Inputs[name]) => Promise<Result<Outputs[name]>> }
 ```
 
 With only `translate`, `listJobs` returns the jobs assigned to the caller; with only `review`, the jobs awaiting a review the caller may decide. Pages sort by `updatedAt` descending then `id`; glossary and memory lists may sort by term. Access scope bounds a search before matching and counting, so totals never reveal hidden records.
