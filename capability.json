@@ -60,8 +60,8 @@
       "purpose": "UTC instants for durable and timed work."
     },
     {
-      "capability": "UuidGenerator",
-      "contractVersion": "^1",
+      "capability": "UUIDGenerator",
+      "contractVersion": "1",
       "optional": false,
       "interfaces": [
         "generate-uuid"
